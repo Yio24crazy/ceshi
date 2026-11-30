@@ -1,0 +1,29 @@
+name: Original Vision pose detection
+
+on:
+  workflow_dispatch:
+
+jobs:
+  detect:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compile the untouched Swift detector
+        run: swiftc -O detect-pose.swift -o detect-pose
+
+      - name: Detect joints with macOS Vision
+        run: ./detect-pose video/kungfu.mp4 detections.json - 0 146
+
+      - name: Verify detection output
+        run: |
+          python3 -c "import json; d=json.load(open('detections.json')); print('frames:', len(d)); print('poses:', sum(len(f['poses']) for f in d)); print('frame0:', len(d[0]['poses']))"
+
+      - name: Upload detection JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: kungfu-vision-detections
+          path: detections.json
+          retention-days: 30
