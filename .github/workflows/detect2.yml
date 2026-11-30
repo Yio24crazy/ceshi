@@ -1,0 +1,44 @@
+name: Vision detect v2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  detect:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inspect files
+        run: |
+          echo "=== root files ==="
+          ls -la
+          echo "=== swift files ==="
+          find . -type f -iname "*.swift" -print
+          echo "=== video files ==="
+          find . -type f -iname "*.mp4" -print
+
+      - name: Compile the untouched Swift detector
+        run: |
+          SWIFT=$(find . -type f -iname "*.swift" | head -1)
+          echo "Compiling: [$SWIFT]"
+          swiftc -O "$SWIFT" -o detect-pose
+
+      - name: Detect joints with macOS Vision
+        run: |
+          VIDEO=$(find . -type f -iname "*.mp4" | head -1)
+          echo "Video: [$VIDEO]"
+          ./detect-pose "$VIDEO" detections.json - 0 146
+
+      - name: Verify detection output
+        run: |
+          python3 -c "import json; d=json.load(open('detections.json')); print('frames:', len(d)); print('poses:', sum(len(f['poses']) for f in d)); print('frame0:', len(d[0]['poses']))"
+
+      - name: Upload detection JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: kungfu-vision-detections
+          path: detections.json
+          retention-days: 30
