@@ -11,11 +11,26 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Inspect files
+        run: |
+          echo "=== root files ==="
+          ls -la
+          echo "=== swift files ==="
+          find . -type f -iname "*.swift" -print
+          echo "=== video files ==="
+          find . -type f -iname "*.mp4" -print
+
       - name: Compile the untouched Swift detector
-        run: swiftc -O detect-pose.swift -o detect-pose
+        run: |
+          SWIFT=$(find . -type f -iname "*.swift" | head -1)
+          echo "Compiling: [$SWIFT]"
+          swiftc -O "$SWIFT" -o detect-pose
 
       - name: Detect joints with macOS Vision
-        run: ./detect-pose video/kungfu.mp4 detections.json - 0 146
+        run: |
+          VIDEO=$(find . -type f -iname "*.mp4" | head -1)
+          echo "Video: [$VIDEO]"
+          ./detect-pose "$VIDEO" detections.json - 0 146
 
       - name: Verify detection output
         run: |
